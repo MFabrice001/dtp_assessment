@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task Tracker</title>
+    <style>
+        body { font-family: sans-serif; max-width: 600px; margin: 2rem auto; padding: 0 1rem; }
+        .input-group { display: flex; gap: 10px; margin-bottom: 20px; }
+        input { flex: 1; padding: 10px; font-size: 16px; }
+        button { padding: 10px 20px; cursor: pointer; background: #007bff; color: white; border: none; }
+        ul { list-style: none; padding: 0; }
+        li { background: #f4f4f4; padding: 10px; margin-bottom: 5px; display: flex; justify-content: space-between; cursor: pointer; }
+        li.completed { text-decoration: line-through; color: #888; }
+    </style>
+</head>
+<body>
+    <h1>My Tasks</h1>
+    
+    <div class="input-group">
+        <input type="text" id="taskInput" placeholder="Enter a new task...">
+        <button onclick="createTask()">Add Task</button>
+    </div>
+
+    <ul id="taskList"></ul>
+
+    <script>
+        const API_URL = 'http://127.0.0.1:8000/api/tasks/';
+
+        // 1. Fetch and Display Tasks
+        async function loadTasks() {
+            const response = await fetch(API_URL);
+            const tasks = await response.json();
+            const list = document.getElementById('taskList');
+            list.innerHTML = ''; // Clear current list
+
+            tasks.forEach(task => {
+                const li = document.createElement('li');
+                li.textContent = task.title;
+                li.className = task.completed ? 'completed' : '';
+                li.onclick = () => toggleTask(task.id, task.completed); // Click to complete
+                list.appendChild(li);
+            });
+        }
+
+        // 2. Create a New Task
+        async function createTask() {
+            const input = document.getElementById('taskInput');
+            const title = input.value;
+            if (!title) return;
+
+            await fetch(API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title: title })
+            });
+
+            input.value = ''; // Clear input
+            loadTasks(); // Refresh list
+        }
+
+        // 3. Toggle Task Completion
+        async function toggleTask(id, currentStatus) {
+            await fetch(`${API_URL}${id}/`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ completed: !currentStatus })
+            });
+            loadTasks(); // Refresh list
+        }
+
+        // Load tasks when page opens
+        loadTasks();
+    </script>
+</body>
+</html>
